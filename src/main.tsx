@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { days, hotel, numbers, phrases, type Name, type Stop } from './data'
-import { cityAreas, citySpots, type CityArea } from './city'
+import { cityExtras } from './city'
+import { cityAttractions, type CityArea, type CityAttraction } from './cityAttractions'
 import { guides } from './guides'
 import { dayPhotos, photoUrl, photos, stopPhotos } from './photos'
 import './style.css'
@@ -9,7 +10,7 @@ import './style.css'
 type Page = 'home' | 'schedule' | 'city' | 'phrases' | 'info'
 const nav: { id: Page; label: string; icon: string }[] = [
   { id: 'home', label: '홈', icon: '⌂' }, { id: 'schedule', label: '여행 일정', icon: '▤' },
-  { id: 'city', label: '시내 지도', icon: '⌖' }, { id: 'phrases', label: '여행 회화', icon: '語' }, { id: 'info', label: '여행 정보', icon: 'ℹ' }
+  { id: 'city', label: '시내 관광', icon: '⌖' }, { id: 'phrases', label: '여행 회화', icon: '語' }, { id: 'info', label: '여행 정보', icon: 'ℹ' }
 ]
 const mapUrl = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
 const todayIndex = () => {
@@ -70,7 +71,7 @@ function App() {
           return <article className={`stop ${open ? 'is-open' : ''}`} key={key}><div className="time-col"><span className="time-dot"/><span>{stop.time || '자유'}</span></div><div className="stop-card"><button className="stop-trigger" aria-expanded={open} onClick={() => setExpanded(open ? null : key)}>{stopPhotos[stop.name.zh] && <img className="stop-photo" src={photoUrl(stopPhotos[stop.name.zh])} alt={photos[stopPhotos[stop.name.zh]].alt} loading="lazy"/>}<span className="stop-top"><span className="type-label">{stop.type}</span>{stop.status && <span className="status-pill">{stop.status}</span>}</span><strong>{stop.name.ko}</strong><span className="stop-zh" lang="zh-Hant">{stop.name.zh}</span><span className="stop-summary">{stop.summary}</span><span className="expand-label">{open ? '접기' : '자세히 보기'} <span aria-hidden="true">{open ? '−' : '+'}</span></span></button>{open && <StopDetails stop={stop} copy={copy}/>}</div></article>
         })}</section>
       </>}
-      {page === 'city' && <CityMap copy={copy}/>}
+      {page === 'city' && <CityPlaces copy={copy}/>}
       {page === 'phrases' && <><section className="page-title"><div className="eyebrow">PHRASEBOOK</div><h1>여행 회화</h1><p>중국어 문장을 복사하거나 화면을 보여주세요.</p></section><section className="section"><div className="notice-small">한글 발음은 참고용 근사치입니다. 병음의 성조를 함께 확인해 주세요.</div><div className="filter-row" aria-label="회화 분류">{['전체', '기본', '이동', '식당', '도움'].map(c => <button key={c} className={phraseCategory === c ? 'active' : ''} onClick={() => setPhraseCategory(c)}>{c}</button>)}</div><div className="phrase-list">{phrases.filter(p => phraseCategory === '전체' || p.category === phraseCategory).map(p => <article className="phrase-card" key={p.zh}><span className="phrase-ko">{p.ko}</span><strong lang="zh-Hant">{p.zh}</strong><div className="pronunciation"><span>{p.py}</span><span>{p.sound}</span></div><button onClick={() => copy(p.zh)}>중국어 복사</button></article>)}</div><div className="subhead"><div className="eyebrow">NUMBERS</div><h2>숫자 말하기</h2><p>가격이나 인원수를 확인할 때 사용하세요.</p></div><div className="number-grid">{numbers.map(([num, zh, py, sound]) => <button key={num} onClick={() => copy(zh)}><span>{num}</span><strong lang="zh-Hant">{zh}</strong><small>{py} · {sound}</small></button>)}</div></section></>}
       {page === 'info' && <><section className="page-title"><div className="eyebrow">TRAVEL ESSENTIALS</div><h1>여행 정보</h1><p>출발 전 확인할 것과 현지에서 필요한 링크를 모았습니다.</p></section><section className="section info-stack"><div className="info-card"><div className="card-label">BEFORE DEPARTURE</div><h2>준비 체크리스트</h2><p>체크 상태는 이 기기에만 저장됩니다.</p><div className="checklist">{['여권·항공권·숙소 예약 확인', '대만 온라인 입국신고서(TWAC) 제출', '전용차량 일정과 기사 연락 방법 확인', '현금·해외 결제 수단 준비', 'eSIM 또는 로밍 준비', '수영복·수영모 준비(온천 방문 시)', '귀국편 공항·출발 시간 확인'].map(item => <label key={item}><input type="checkbox" checked={!!checks[item]} onChange={e => setChecks({ ...checks, [item]: e.target.checked })}/><span>{item}</span></label>)}</div></div>
           <div className="info-card accent-card"><div className="card-label">TAIWAN ARRIVAL CARD</div><h2>입국신고서 · TWAC</h2><p>공식 사이트에서 무료로 작성합니다. 현재 공식 안내는 입국 전 7일 이내 제출입니다.</p><a className="solid-link" href="https://twac.immigration.gov.tw/" target="_blank" rel="noopener noreferrer">공식 사이트 열기</a><small>여권 등 개인정보는 이 사이트에 입력하거나 저장하지 않습니다.</small></div>
@@ -106,28 +107,49 @@ function StopDetails({ stop, copy }: { stop: Stop; copy: (v: string) => void }) 
   </div>
 }
 
-function CityMap({ copy }: { copy: (v: string) => void }) {
-  const [area, setArea] = useState<CityArea>('station')
-  const selected = cityAreas.find(item => item.id === area)!
-  const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(selected.bounds)}&layer=mapnik`
-  const visibleSpots = citySpots.filter(spot => spot.area === area)
+const cityGroups: { id: CityArea; label: string; intro: string; route: string }[] = [
+  { id: 'oldtown', label: '구도심', intro: '역사 건물과 시장, 수변 산책길을 가까운 곳끼리 골라 보세요.', route: '제2시장 → 시역소 → 류촨 → 계광가 → 궁원안과 → 뤼촨 → 구역사' },
+  { id: 'west', label: '서구', intro: '심계신촌을 출발점으로 미술관·작은 상점·녹지 길을 잇는 지역입니다.', route: '문학관 → 만화박물관 → 미술관 → 심계신촌 → PARK2 → 초오도' },
+  { id: 'north', label: '북구·북둔', intro: '오래된 공원과 사원, 박물관, 현지 상권을 취향에 따라 선택하세요.', route: '타이중공원 → 방송국 → 공자묘 → 자연과학박물관 → 이중상권' },
+  { id: 'newtown', label: '서둔·남둔', intro: '가극원 방문 전후로 현대 건축과 공원, 야경을 함께 볼 수 있습니다.', route: '중앙공원 → 녹미도 → 가극원 → 추훙구 → 펑지아 야시장' }
+]
+
+function CityPlaces({ copy }: { copy: (v: string) => void }) {
+  const [area, setArea] = useState<CityArea>('oldtown')
+  const selected = cityGroups.find(item => item.id === area)!
+  const visible = cityAttractions.filter(spot => spot.area === area)
   return <>
-    <section className="page-title"><div className="eyebrow">TAICHUNG CITY MAP</div><h1>타이중 시내 지도</h1><p>아직 정하지 않은 자유 시간을 동네별로 살펴보세요.</p></section>
+    <section className="page-title"><div className="eyebrow">TAICHUNG CITY GUIDE</div><h1>타이중 시내 관광</h1><p>자유 시간에 고를 수 있는 관광지 40곳을 지역별로 모았습니다.</p></section>
     <section className="section city-section">
-      <div className="city-area-tabs" role="tablist" aria-label="타이중 시내 지역">{cityAreas.map(item => <button key={item.id} role="tab" aria-selected={area === item.id} className={area === item.id ? 'active' : ''} onClick={() => setArea(item.id)}>{item.label}</button>)}</div>
-      <div className="city-map-frame"><iframe key={area} title={`${selected.label} OpenStreetMap 지도`} src={mapSrc} loading="lazy" referrerPolicy="strict-origin-when-cross-origin"/></div>
-      <p className="city-map-credit">지도는 동네 위치를 살펴보는 용도입니다. 장소별 정확한 위치는 아래 ‘Google 지도’에서 확인하세요. 지도 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></p>
-      <div className="city-heading"><div><h2>{selected.label}</h2><p>{selected.intro}</p></div><span>{visibleSpots.length}곳</span></div>
-      <div className="city-spots">{visibleSpots.map(spot => <article className="city-spot" key={spot.name.zh}><span className={`city-kind ${spot.kind === '방문 예정' ? 'planned' : ''}`}>{spot.kind}</span><h3>{spot.name.ko}</h3><div lang="zh-Hant" className="city-zh">{spot.name.zh}</div><small>{spot.name.py} · {spot.name.sound}</small><p>{spot.note}</p><CityGuide name={spot.name.zh}/><div className="city-actions"><CopyButton label={`${spot.name.ko} 이름 복사`} onClick={() => copy(spot.name.zh)}/><a href={mapUrl(spot.map)} target="_blank" rel="noopener noreferrer">Google 지도 ↗</a>{spot.source && <a href={spot.source} target="_blank" rel="noopener noreferrer">관광 안내 ↗</a>}</div></article>)}</div>
-      <div className="city-outside"><h2>기존 근교 후보</h2><p>시내 동선과는 거리가 있어 별도 이동을 고려해야 합니다.</p>{citySpots.filter(spot => spot.area === 'outside').map(spot => <article key={spot.name.zh} className="city-spot"><span className="city-kind">{spot.kind}</span><h3>{spot.name.ko}</h3><div lang="zh-Hant" className="city-zh">{spot.name.zh}</div><p>{spot.note}</p><CityGuide name={spot.name.zh}/><div className="city-actions"><CopyButton label={`${spot.name.ko} 이름 복사`} onClick={() => copy(spot.name.zh)}/><a href={mapUrl(spot.map)} target="_blank" rel="noopener noreferrer">Google 지도 ↗</a>{spot.source && <a href={spot.source} target="_blank" rel="noopener noreferrer">관광 안내 ↗</a>}</div></article>)}</div>
+      <div className="notice-small">‘방문 예정’ 외 장소는 자유 선택 후보입니다. 운영시간·휴관·행사는 제공 자료 기준이며 방문 전에 다시 확인해 주세요.</div>
+      <div className="city-area-tabs" role="tablist" aria-label="타이중 시내 권역">{cityGroups.map(item => <button key={item.id} role="tab" aria-selected={area === item.id} className={area === item.id ? 'active' : ''} onClick={() => setArea(item.id)}>{item.label}</button>)}</div>
+      <div className="city-heading"><div><h2>{selected.label}</h2><p>{selected.intro}</p></div><span>{visible.length}곳</span></div>
+      <div className="city-route"><strong>함께 걷기 좋은 순서</strong><p>{selected.route}</p><small>전부 방문하는 확정 일정은 아니에요. 거리와 컨디션에 따라 골라 보세요.</small></div>
+      <div className="city-spots">{visible.map(spot => <AttractionCard key={spot.id} spot={spot} copy={copy}/>)}</div>
+      <div className="city-outside"><h2>일정 식당·휴식 후보</h2><p>관광지 목록과 별도로 기존 식사·휴식 선택지도 보관했습니다.</p><div className="city-spots">{cityExtras.map(spot => <article key={spot.name.zh} className="city-spot"><span className={`city-kind ${spot.kind === '방문 예정' ? 'planned' : ''}`}>{spot.kind}</span><h3>{spot.name.ko}</h3><div lang="zh-Hant" className="city-zh">{spot.name.zh}</div><small>{spot.name.py} · {spot.name.sound}</small><p>{spot.note}</p><div className="city-actions"><CopyButton label={`${spot.name.ko} 이름 복사`} onClick={() => copy(spot.name.zh)}/><a href={mapUrl(spot.map)} target="_blank" rel="noopener noreferrer">Google 지도 ↗</a>{spot.source && <a href={spot.source} target="_blank" rel="noopener noreferrer">공식 안내 ↗</a>}</div></article>)}</div></div>
+      <p className="city-data-note">장소 기초 정보는 제공된 관광 메모를 정리했습니다. 자세한 역사·배경은 공식 안내로 확인한 장소부터 ‘장소 이야기’에 연결했습니다. <a href="https://travel.taichung.gov.tw/" target="_blank" rel="noopener noreferrer">타이중시 관광 안내 ↗</a></p>
     </section>
   </>
 }
 
-function CityGuide({ name }: { name: string }) {
-  const guide = guides[name]
-  if (!guide) return null
-  return <details className="city-guide"><summary>장소 이야기 더 읽기</summary><div><h4>어떤 곳인가요</h4><p>{guide.about}</p><h4>이야기</h4><p>{guide.background}</p><h4>현장에서 보기</h4><p>{guide.look}</p></div></details>
+function AttractionCard({ spot, copy }: { spot: CityAttraction; copy: (v: string) => void }) {
+  const guide = guides[spot.name.zh] || (spot.name.zh === '臺中舊車站' ? guides['臺中車站'] : undefined)
+  return <article className="city-spot attraction-card">
+    <div className="city-badges"><span className={`city-kind ${spot.planned ? 'planned' : ''}`}>{spot.planned ? '일정에 있음' : '자유 선택'}</span><span className="city-priority">추천 {spot.priority}</span></div>
+    <h3>{spot.name.ko}</h3><div lang="zh-Hant" className="city-zh">{spot.name.zh}</div><small>{spot.name.py} · {spot.name.sound}</small>
+    <div className="city-tags">{spot.categories.map(category => <span key={category}>{category}</span>)}</div>
+    <p className="attraction-intro">{spot.intro}</p>
+    <div className="attraction-meta"><span>권장 {spot.duration}</span><span>{spot.location}</span></div>
+    <details className="city-guide"><summary>볼거리·방문 정보 자세히</summary><div>
+      {guide && <><h4>장소 이야기</h4><p>{guide.background}</p><h4>현장에서 보기</h4><p>{guide.look}</p></>}
+      <h4>주요 볼거리</h4><ul>{spot.sights.map(item => <li key={item}>{item}</li>)}</ul>
+      {spot.food.length > 0 && <><h4>먹거리</h4><ul>{spot.food.map(item => <li key={item}>{item}</li>)}</ul></>}
+      {spot.shopping.length > 0 && <><h4>쇼핑</h4><ul>{spot.shopping.map(item => <li key={item}>{item}</li>)}</ul></>}
+      <h4>방문 메모</h4><p>운영: {spot.hours}{spot.indoorHours && ` · 실내: ${spot.indoorHours}`}{spot.closure && ` · 휴무: ${spot.closure}`}. 제공 자료 기준이며 당일 확인이 필요합니다.</p>
+      {spot.visitTip && <p>추천 방문: {spot.visitTip}</p>}{spot.note && <p>{spot.note}</p>}{spot.address && <p>주소: <span lang="zh-Hant">{spot.address}</span></p>}
+    </div></details>
+    <div className="city-actions"><CopyButton label={`${spot.name.ko} 이름 복사`} onClick={() => copy(spot.name.zh)}/><a href={mapUrl(spot.address || `${spot.name.zh} 台中`)} target="_blank" rel="noopener noreferrer">Google 지도 ↗</a>{guide?.sources[0] && <a href={guide.sources[0].url} target="_blank" rel="noopener noreferrer">공식 안내 ↗</a>}</div>
+  </article>
 }
 
 createRoot(document.getElementById('root')!).render(<App />)

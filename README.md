@@ -12,7 +12,7 @@ npm run build
 
 날짜, 장소, 번체 중국어·병음·한글 발음, 후보 표시는 [`src/data.ts`](src/data.ts)에서 수정합니다. 관광지의 자세한 설명과 확인 출처는 [`src/guides.ts`](src/guides.ts)에 있습니다. 저장소 이름을 바꾸면 `vite.config.ts`의 `base`도 바꿔야 합니다.
 
-시내 지도 탭의 동네 범위와 장소 후보는 [`src/city.ts`](src/city.ts)에서 수정합니다. 지도는 OpenStreetMap의 동네 범위를 보여 주며, 개별 장소의 정확한 위치는 각 카드의 Google 지도 링크로 엽니다. 방문 예정과 자유 선택 후보는 구분해 표시합니다.
+시내 관광 탭의 관광지 40곳과 권역·볼거리·방문 메모는 [`src/cityAttractions.ts`](src/cityAttractions.ts)에서 수정합니다. 별도 식당·휴식 후보는 [`src/city.ts`](src/city.ts)에 있습니다. 각 카드에서 중국어 이름을 복사하거나 Google 지도로 장소를 열 수 있으며, 방문 예정과 자유 선택 후보를 구분해 표시합니다. 운영시간은 제공 자료 기준으로 방문 전 확인이 필요합니다.
 
 ## 배포
 
