@@ -12,6 +12,8 @@ npm run build
 
 날짜, 장소, 번체 중국어·병음·한글 발음, 후보 표시는 [`src/data.ts`](src/data.ts)에서 수정합니다. 관광지의 자세한 설명과 확인 출처는 [`src/guides.ts`](src/guides.ts)에 있습니다. 저장소 이름을 바꾸면 `vite.config.ts`의 `base`도 바꿔야 합니다.
 
+시내 지도 탭의 동네 범위와 장소 후보는 [`src/city.ts`](src/city.ts)에서 수정합니다. 지도는 OpenStreetMap의 동네 범위를 보여 주며, 개별 장소의 정확한 위치는 각 카드의 Google 지도 링크로 엽니다. 방문 예정과 자유 선택 후보는 구분해 표시합니다.
+
 ## 배포
 
 `npm run build`가 게시용 정적 파일을 `docs/`에 생성합니다. 변경 후 `docs/`를 함께 커밋해 `main`에 푸시합니다. 저장소 Settings → Pages → Build and deployment의 Source를 **Deploy from a branch**, Branch를 **main**, Folder를 **/docs**로 설정합니다. 예상 주소는 `https://heejeong13.github.io/taichung/`입니다.

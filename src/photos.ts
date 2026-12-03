@@ -19,7 +19,7 @@ export const photos = {
 } satisfies Record<string, Photo>
 
 export type PhotoKey = keyof typeof photos
-export const dayPhotos: PhotoKey[] = ['miyahara', 'lukang', 'sunmoon', 'theater', 'station']
+export const dayPhotos: PhotoKey[] = ['station', 'lukang', 'sunmoon', 'theater', 'station']
 export const stopPhotos: Record<string, PhotoKey> = {
   '宮原眼科': 'miyahara', '彩虹眷村': 'rainbow', '鹿港': 'lukang',
   '高美濕地': 'gaomei', '水社碼頭': 'sunmoon', '臺中國家歌劇院': 'theater',
