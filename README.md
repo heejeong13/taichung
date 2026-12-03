@@ -10,7 +10,7 @@ npm run dev
 npm run build
 ```
 
-날짜, 장소, 번체 중국어·병음·한글 발음, 후보 표시는 [`src/data.ts`](src/data.ts)에서 수정합니다. 저장소 이름을 바꾸면 `vite.config.ts`의 `base`도 바꿔야 합니다.
+날짜, 장소, 번체 중국어·병음·한글 발음, 후보 표시는 [`src/data.ts`](src/data.ts)에서 수정합니다. 관광지의 자세한 설명과 확인 출처는 [`src/guides.ts`](src/guides.ts)에 있습니다. 저장소 이름을 바꾸면 `vite.config.ts`의 `base`도 바꿔야 합니다.
 
 ## 배포
 

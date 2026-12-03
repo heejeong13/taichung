@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { days, hotel, numbers, phrases, type Name, type Stop } from './data'
+import { guides } from './guides'
 import { dayPhotos, photoUrl, photos, stopPhotos } from './photos'
 import './style.css'
 
@@ -86,7 +87,21 @@ function CopyButton({ label, onClick }: { label: string; onClick: () => void }) 
 function NameLine({ name, copy }: { name: Name; copy: (v: string) => void }) { return <div className="name-line"><div><strong lang="zh-Hant">{name.zh}</strong><span>{name.py}</span><span>한글 발음 · {name.sound}</span></div><CopyButton label={`${name.ko} 이름 복사`} onClick={() => copy(name.zh)}/></div> }
 
 function StopDetails({ stop, copy }: { stop: Stop; copy: (v: string) => void }) {
-  return <div className="stop-details"><NameLine name={stop.name} copy={copy}/>{stop.story && <div className="detail-group"><h4>이야기</h4><p>{stop.story}</p></div>}{stop.sights && <div className="detail-group"><h4>여기서 볼 것</h4>{stop.sights.map(s => <div className="detail-item" key={s.title}><strong>{s.title}</strong><p>{s.text}</p></div>)}</div>}{stop.food && <div className="detail-group"><h4>먹어볼 것</h4>{stop.food.map(f => <div className="detail-item" key={f.title}><strong>{f.title}</strong><p>{f.text}</p></div>)}</div>}{stop.nearby && <div className="detail-group"><h4>근처에 있다면</h4>{stop.nearby.map(n => <div className="nearby" key={n.name.zh}><div><strong>{n.name.ko} <span lang="zh-Hant">{n.name.zh}</span></strong><small>{n.name.py} · {n.name.sound}</small><p>{n.note}</p></div><div className="nearby-actions"><CopyButton label={`${n.name.ko} 이름 복사`} onClick={() => copy(n.name.zh)}/><a href={mapUrl(n.name.zh)} target="_blank" rel="noopener noreferrer">지도</a></div></div>)}</div>}{stop.tip && <div className="tip"><strong>현장 메모</strong><p>{stop.tip}</p></div>}<a className="map-link" href={mapUrl(stop.map || stop.name.zh)} target="_blank" rel="noopener noreferrer">Google 지도에서 보기 <span aria-hidden="true">↗</span></a></div>
+  const guide = guides[stop.name.zh]
+  return <div className="stop-details">
+    <NameLine name={stop.name} copy={copy}/>
+    {guide ? <div className="guide-story">
+      <section><h4>어떤 곳인가요</h4><p>{guide.about}</p></section>
+      <section><h4>이야기</h4><p>{guide.background}</p></section>
+      <section><h4>현장에서 보기</h4><p>{guide.look}</p></section>
+      <div className="guide-sources"><strong>설명 출처</strong>{guide.sources.map(source => <a href={source.url} key={source.url} target="_blank" rel="noopener noreferrer">{source.label} ↗</a>)}</div>
+    </div> : stop.story && <div className="detail-group"><h4>이야기</h4><p>{stop.story}</p></div>}
+    {stop.sights && <div className="detail-group"><h4>여기서 볼 것</h4>{stop.sights.map(s => <div className="detail-item" key={s.title}><strong>{s.title}</strong><p>{s.text}</p></div>)}</div>}
+    {stop.food && <div className="detail-group"><h4>먹어볼 것</h4>{stop.food.map(f => <div className="detail-item" key={f.title}><strong>{f.title}</strong><p>{f.text}</p></div>)}</div>}
+    {stop.nearby && <div className="detail-group"><h4>근처에 있다면</h4>{stop.nearby.map(n => <div className="nearby" key={n.name.zh}><div><strong>{n.name.ko} <span lang="zh-Hant">{n.name.zh}</span></strong><small>{n.name.py} · {n.name.sound}</small><p>{n.note}</p></div><div className="nearby-actions"><CopyButton label={`${n.name.ko} 이름 복사`} onClick={() => copy(n.name.zh)}/><a href={mapUrl(n.name.zh)} target="_blank" rel="noopener noreferrer">지도</a></div></div>)}</div>}
+    {stop.tip && <div className="tip"><strong>현장 메모</strong><p>{stop.tip}</p></div>}
+    <a className="map-link" href={mapUrl(stop.map || stop.name.zh)} target="_blank" rel="noopener noreferrer">Google 지도에서 보기 <span aria-hidden="true">↗</span></a>
+  </div>
 }
 
 createRoot(document.getElementById('root')!).render(<App />)
